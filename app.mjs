@@ -41,7 +41,8 @@ function render(){
  const stale=data.updated&&Date.now()-data.updated>14*3600000
  const warning=data.local?'本机副本':data.fallback?'基础快照 · 云端读取失败':data.missingBase?'仅有云端摘要':stale?'更新延迟':source
  state.style.setProperty('--signal',locked?'#999':data.local||data.fallback||data.missingBase||stale?'#ffb354':'#56dab0')
- state.textContent=loading?'正在核对数据…':locked&&!imports.length?'私人数据已锁定 · 首次使用请解锁':[warning,stamp?'更新 '+stamp:'',D.rides.length+' 条骑行',newest?'最近骑行 '+newest:''].filter(Boolean).join('　·　')
+ const activity=D.rides.length+' 条骑行'+(newest?' · 最近 '+newest.slice(5).replace('-','.'):'')
+ state.textContent=loading?'正在核对数据…':locked&&!imports.length?'私人数据已锁定 · 首次使用请解锁':(data.local||data.fallback||data.missingBase||stale?warning+' · ':'')+activity
  const {days,mon,notes}=plan(week,D,$('mode').selectedIndex,$('feel').selectedIndex)
  sessions=days
  $('wk').textContent='W'+pad(week+1)+' / 52'

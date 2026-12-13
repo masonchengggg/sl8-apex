@@ -1,6 +1,6 @@
 // Cache only the public shell. Never intercept API requests, credentials or private summaries.
-const version='sl8-apex-shell-5'
-const shell=['./','index.html','style.css?v=5','app.mjs?v=5','access.mjs?v=5','model.mjs','import.mjs','track.ttf','sprint.jpg','mark.svg','manifest.webmanifest','icon192.png','icon512.png']
+const version='sl8-apex-shell-6'
+const shell=['./','index.html','style.css?v=5','app.mjs?v=6','access.mjs?v=5','model.mjs','import.mjs','track.ttf','sprint.jpg','mark.svg','manifest.webmanifest','icon192.png','icon512.png']
 const urls=shell.map(file=>new URL(file,self.registration.scope).href)
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(version)
