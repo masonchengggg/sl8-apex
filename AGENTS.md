@@ -3,3 +3,5 @@ Read README.md. This is the PUBLIC GitHub Pages repository. Deploy from main roo
 Run node test.mjs and test index.html over localhost. model.mjs contains the 52-week adaptive plan, import.mjs reads device files, app.mjs controls UI and data access. Keep it dependency-free, mobile responsive, and respect reduced motion. Use Shanghai dates. Do not log keys or add trackers.
 
 access.mjs handles session restoration and optional device trust. Keep IndexedDB keys non-exportable and API keys out of browser storage. GitHub Actions sync.yml publishes only authenticated ciphertext to sync/latest.bin. Never merge sync into main. Do not copy data or secrets to logs. Test manual unlock, reload, remember, reopen and forget with a disposable browser profile. Test fallback when raw.githubusercontent.com is unavailable.
+
+sw.js caches only an allowlist of public shell files. For releases changing versioned asset URLs, keep index.html, module imports and sw.js in sync and bump the cache version. Never add authorization requests or decrypted data to the service worker cache. Offline snapshots in IndexedDB must be authenticated ciphertext only and cleared on logout.

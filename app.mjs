@@ -1,4 +1,4 @@
-import {derive,load,saved,remember,forget,tab as session} from './access.mjs?v=4'
+import {derive,load,saved,remember,forget,tab as session} from './access.mjs?v=5'
 let keys=null,trusted=false,loading=true
 import {start,day,today,iso,current,dateOf,plan,cloud,recovery,dedup,sum} from './model.mjs'
 const $=id=>document.getElementById(id), modal=$('modal'), colors=['#68baff','#ff592d','#56dab0'], R=Math.round
@@ -36,6 +36,12 @@ function render(){
  $('edit').textContent=loading?'正在检查个人数据…':locked?'尚未解锁 · 查看我的数据 ↗':source+' · '+stamp+'  调整参数 ↗'
  $('edit').classList.toggle('locked',locked)
  $('edit').disabled=loading
+ const state=$('healthState')
+ const newest=D.rides[0]?.[0].slice(0,10)
+ const stale=data.updated&&Date.now()-data.updated>14*3600000
+ const warning=data.local?'本机副本':data.fallback?'基础快照 · 云端读取失败':data.missingBase?'仅有云端摘要':stale?'更新延迟':source
+ state.style.setProperty('--signal',locked?'#999':data.local||data.fallback||data.missingBase||stale?'#ffb354':'#56dab0')
+ state.textContent=loading?'正在核对数据…':locked&&!imports.length?'私人数据已锁定 · 首次使用请解锁':[warning,stamp?'更新 '+stamp:'',D.rides.length+' 条骑行',newest?'最近骑行 '+newest:''].filter(Boolean).join('　·　')
  const {days,mon,notes}=plan(week,D,$('mode').selectedIndex,$('feel').selectedIndex)
  sessions=days
  $('wk').textContent='W'+pad(week+1)+' / 52'
@@ -127,11 +133,11 @@ function apply(d,label){
  loading=false;data=d;source=label;params={};render()
 }
 function restore(d){
- apply(d,d.updated?'云端同步':'私人快照')
+ apply(d,d.local?'离线副本':d.updated?'云端同步':'私人快照')
 }
 $('trust').onclick=()=>{
  if(trusted)return $('sync').click()
- popup('<h2>记住此设备？</h2><p>此浏览器会保存私人快照的解密权限。以后直接打开站点就能看到个人骑行和健康数据。请仅在自己的设备上启用，其他能使用此浏览器的人也能查看。</p><button class="primary" id="confirmTrust">确认记住</button>')
+ popup('<h2>记住此设备？</h2><p>此浏览器会保存解密权限和一份加密离线副本。以后直接打开站点就能看到个人骑行和健康数据。请仅在自己的设备上启用，其他能使用此浏览器的人也能查看。</p><button class="primary" id="confirmTrust">确认记住</button>')
  $('confirmTrust').onclick=async()=>{
   try{await remember(keys);trusted=true;const old=session();session(old?.direct?{direct:old.direct,at:old.at}:null);render();modal.close()}
   catch{$('message').textContent='浏览器不允许保存，请使用普通浏览窗口。'}
@@ -165,8 +171,9 @@ $('sync').onclick=()=>{
   const ticket=++controller
   msg.textContent='正在读取…'
   try{
-   const d=await load(keys)
+   const d=await load(keys,{trusted,manual:true})
    if(ticket!==controller||!msg.isConnected)return
+   if(d.local||d.fallback){msg.textContent='云端暂未更新，保留当前数据。';return}
    const old=session();session(old?.code?{code:old.code}:null)
    restore(d);modal.close()
   }catch{msg.textContent='更新失败，原有记录保留。'}
@@ -222,7 +229,7 @@ async function boot(){
   const code=fragment||old?.code
   const entry=code?await derive(code):device
   const direct=!fragment&&old?.direct
-  const d=entry?await load(entry).catch(()=>null):null
+  const d=entry?await load(entry,{trusted:!!device}).catch(()=>null):null
   if(ticket!==controller)return
   if(entry&&!d&&!direct)throw Error()
   keys=entry;trusted=!!device
@@ -236,3 +243,20 @@ async function boot(){
  }
 }
 boot()
+
+let installPrompt
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})
+window.addEventListener('beforeinstallprompt',event=>{
+ event.preventDefault()
+ installPrompt=event
+})
+$('install').onclick=async()=>{
+ if(installPrompt){
+  const prompt=installPrompt
+  installPrompt=null
+  await prompt.prompt()
+  return
+ }
+ popup('<h2>添加到主屏幕</h2><p>iPhone 或 iPad　用 Safari 打开站点，在分享菜单选择「添加到主屏幕」。</p><p>安卓手机　用 Chrome 打开站点，在菜单中查找「安装应用」或「添加到主屏幕」。电脑也可以收藏网址。</p><p>主屏幕图标只保存普通网址。首次从图标启动时，如果显示锁定，请用私人解锁码再次授权，选择「记住此设备」。保持联网打开一次，完成缓存后即可离线查看上次的加密记录。</p>')
+}
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('install').hidden=true
