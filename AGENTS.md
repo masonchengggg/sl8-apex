@@ -1,3 +1,3 @@
-# VOOK ROAD
+# SL8 / APEX
 Read README.md. This is the PUBLIC GitHub Pages repository. Deploy from main root. Never commit secrets, raw records, private links, generated reports or screenshots containing personal data. vault.bin is authenticated ciphertext. Do not replace it without the private project exporter and the original key.
 Run node test.mjs and test index.html over localhost. model.mjs contains the 52-week adaptive plan, import.mjs reads device files, app.mjs controls UI and data access. Keep it dependency-free, mobile responsive, and respect reduced motion. Use Shanghai dates. Do not log keys or add trackers.
