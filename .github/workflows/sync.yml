@@ -1,0 +1,46 @@
+name: Refresh encrypted training data
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 0,6,14 * * *'
+permissions:
+  contents: write
+concurrency: apex-data
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main' && github.repository == 'masonchengggg/sl8-apex'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch and encrypt summaries
+        env:
+          ICU: ${{ secrets.APEX_INTERVALS_KEY }}
+          ENC: ${{ secrets.APEX_SYNC_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          import {randomBytes,createCipheriv} from 'node:crypto'
+          const {ICU,ENC,GITHUB_TOKEN}=process.env
+          if(!ICU||!ENC)throw Error('Missing Actions secrets')
+          const now=Date.now(),date=n=>new Date(now+28800000-n*86400000).toISOString().slice(0,10)
+          async function read(name){
+            const r=await fetch('https://intervals.icu/api/v1/athlete/0/'+name+'?oldest='+date(90)+'&newest='+date(0)+'&limit=500',{headers:{Authorization:'Basic '+Buffer.from('API_KEY:'+ICU).toString('base64')},redirect:'error'})
+            if(!r.ok)throw Error(name+' status '+r.status)
+            try{return await r.json()}catch{throw Error('Invalid response')}
+          }
+          const [rows,h]=await Promise.all([read('activities'),read('wellness')])
+          const indoor=a=>/virtual|indoor|trainer|zwift|mywhoosh|rouvy|ve200/i.test([a.type,a.source,a.device_name,a.name].join(' '))
+          const a=rows.filter(r=>/ride/i.test(r.type)&&r.start_date_local&&r.moving_time).sort((a,b)=>b.start_date_local.localeCompare(a.start_date_local))
+          if(!a.length)throw Error('No activities. Keeping previous snapshot.')
+          const last=(k,i)=>a.find(x=>x[k]&&(i===undefined||indoor(x)===i))?.[k]
+          const d={sync:date(0),updated:now,ftp:last('icu_ftp',false),trainer:last('icu_ftp',true),weight:last('icu_weight'),rides:a.map(r=>[r.start_date_local.slice(0,19),r.moving_time,r.icu_average_watts,r.icu_weighted_avg_watts,r.average_heartrate,r.icu_distance||r.distance,indoor(r)?'台':'路']),health:h.map(x=>[x.id,x.sleepSecs/60,x.restingHR,x.hrv]).filter(x=>x.slice(1).some(Boolean))}
+          const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',Buffer.from(ENC,'base64url'),iv)
+          const content=Buffer.concat([iv,cipher.update(JSON.stringify(d)),cipher.final(),cipher.getAuthTag()]).toString('base64')
+          const url='https://api.github.com/repos/'+process.env.GITHUB_REPOSITORY+'/contents/latest.bin'
+          const headers={Authorization:'Bearer '+GITHUB_TOKEN,'Content-Type':'application/json'}
+          const prior=await fetch(url+'?ref=sync',{headers})
+          if(!prior.ok&&prior.status!==404)throw Error('Cannot read snapshot metadata '+prior.status)
+          const sha=prior.ok?(await prior.json()).sha:undefined
+          const res=await fetch(url,{headers,method:'PUT',body:JSON.stringify({message:'Update encrypted snapshot',content,branch:'sync',sha})})
+          if(!res.ok)throw Error('Cannot publish snapshot '+res.status)
+          JS
