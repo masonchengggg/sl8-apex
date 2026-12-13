@@ -1,3 +1,5 @@
+import {derive,load,saved,remember,forget,tab as session} from './access.mjs'
+let keys=null,trusted=false,loading=true
 import {start,day,today,iso,current,dateOf,plan,cloud,recovery,dedup,sum} from './model.mjs'
 const $=id=>document.getElementById(id), modal=$('modal'), colors=['#68baff','#ff592d','#56dab0'], R=Math.round
 const demo={ftp:160,trainer:145,weight:75,rides:[],health:[]}
@@ -23,23 +25,31 @@ function view(){
 }
 function render(){
  const D=view(),F=D.ftp,W=D.weight
- $('sync').querySelector('span').textContent=source==='示例'?'连接数据':source
+ $('sync').querySelector('span').textContent=source==='示例'?'解锁数据':source
+ $('trust').hidden=!keys
+ $('trust').textContent=trusted?'已记住 ✓':'记住此设备'
+ const locked=source==='示例'&&!Object.keys(params).length
+ const stamp=data.updated?new Date(data.updated+28800000).toISOString().slice(5,16).replace('T',' '):data.sync||''
+ $('numbers').hidden=locked
+ $('numbers').style.display=locked?'none':'flex'
  $('numbers').innerHTML=[['功率体重比',(F/W).toFixed(2),'W/kg'],['户外 FTP',F,'W'],['目标功率',Math.ceil(W*3),'W']].map(([l,x,u])=>'<div><small>'+l+'</small><b>'+x+'</b><span>'+u+'</span></div>').join('')
- $('edit').textContent=(source==='示例'?'示例数据 · ':source+' · ')+(data.sync||'')+'  调整参数 ↗'
+ $('edit').textContent=loading?'正在检查个人数据…':locked?'尚未解锁 · 查看我的数据 ↗':source+' · '+stamp+'  调整参数 ↗'
+ $('edit').classList.toggle('locked',locked)
+ $('edit').disabled=loading
  const {days,mon,notes}=plan(week,D,$('mode').selectedIndex,$('feel').selectedIndex)
  sessions=days
  $('wk').textContent='W'+pad(week+1)+' / 52'
  $('range').textContent=fmt(mon)+' — '+fmt(mon+6*day)
  $('prev').disabled=!week;$('next').disabled=week===51
  const total=days.reduce((a,d)=>a+d.total,0)
- $('status').innerHTML='<b>'+days.filter(d=>d.total).length+' 节课 · '+(total>=60?Math.floor(total/60)+' 小时 ':'')+(total%60||!total?total%60+' 分':'')+'</b>　'+notes
+ $('status').innerHTML=(locked?'<em>示例计划　</em>':'')+'<b>'+days.filter(d=>d.total).length+' 节课 · '+(total>=60?Math.floor(total/60)+' 小时 ':'')+(total%60||!total?total%60+' 分':'')+'</b>　'+notes
  $('cards').innerHTML=days.map((d,i)=>{
   const peak=Math.max(0,...d.blocks.map(x=>x.hi))
   const done=D.rides.filter(r=>r[0].startsWith(d.date))
   return '<article style="--n:'+i+';--c:'+colors[i]+'"><div class="flex"><span class="day">'+['周二晚','周六','周日'][i]+'　<small>'+d.date.slice(5).replace('-','.')+'</small></span><span class="tag">'+(!d.total?'REST':i===0||i===1&&$('mode').selectedIndex===2?'INDOOR':'OUTDOOR')+'</span></div><div class="flex work"><h3>'+d.title+'</h3><div><b>'+d.total+'</b><small>MIN</small></div></div><small>'+(peak?'计划上限 '+peak+' W':'放松双腿，充分恢复')+(done.length?'　已骑 '+sum(done)+' 分':'')+'</small>'+graph(d)+'<button class="open flex">查看训练详情<span>↗</span></button></article>'
  }).join('')
  document.querySelectorAll('article').forEach((a,i)=>a.onclick=()=>work(i))
- $('note').textContent='其他日期休息。周六若已骑到接近阈值，请重新同步记录或选择「腿沉」，周日不补课。'
+ $('note').textContent=(data.fallback?'云端暂不可用，显示基础快照。':data.missingBase?'基础快照不可用，当前仅显示云端数据。':'')+'其他日期休息。周六若已骑到接近阈值，请重新同步记录或选择「腿沉」，周日不补课。'
  if(tab===1)analysis(D)
  if(tab===2)year()
 }
@@ -81,6 +91,11 @@ function analysis(D){
  const {alerts,metrics:[sl,hr,hrv]}=recovery(D.health)
  const speed=r=>r[5]?(3.6*r[5]/r[1]).toFixed(1):'—'
  const long=D.rides.find(r=>r[6]!=='台'&&r[1]>=3600&&r[5])
+ if(source==='示例'&&!imports.length&&!apple.length){
+  $('analysis').innerHTML='<h2>骑行分析</h2><p>解锁私人快照或连接 Intervals.icu，查看你的实际骑行记录。</p><button id="connect" class="primary">解锁我的数据</button>'
+  $('connect').onclick=()=>$('sync').click()
+  return
+ }
  $('analysis').innerHTML='<h2>骑行分析</h2><p>'+source+' · '+(data.sync||'连接数据后查看最近 90 天')+'　'+D.rides.length+' 条去重骑行 · 本页导入 '+imports.length+' 份 FIT、'+apple.length+' 天健康记录</p><div class="box"><h3>近八周 / 分钟</h3><div class="chart">'+mins.map((m,i)=>'<div><p>'+m+'</p><div class="graph"><i style="--c:'+(i===7?colors[1]:colors[0])+';--j:'+i+';height:'+100*m/Math.max(1,...mins)+'%"></i></div><small>'+fmt(mon-(7-i)*7*day)+'</small></div>').join('')+'</div><p>'+(long?'最近一次有距离的户外长骑 '+long[0].slice(0,10)+' · '+R(long[1]/60)+' 分钟 · '+speed(long)+' km/h。未区分单骑和跟骑。':'还没有一小时以上的户外长骑记录。')+'</p></div><div class="box"><h3>恢复信号</h3><p>睡眠 '+(sl?(sl/60).toFixed(1)+' h':'—')+'　静息心率 '+(hr||'—')+'　HRV '+(hrv||'—')+'</p><small>'+(alerts.join(' · ')||'未触发减量提示')+'。只用今昨两天的最新值。最近 28 天至少有 7 个历史读数才比较中位数，睡眠或 HRV 低 20%、静息心率高 10% 各算一项，两项触发减量。缺失不代表恢复良好。</small></div><div class="box"><h3>骑行记录</h3><table><tr><th>日期</th><th>分钟</th><th>均瓦</th><th>加权</th><th>心率</th><th>km/h</th></tr>'+D.rides.map(r=>'<tr>'+[r[0].slice(0,10)+' '+r[6],R(r[1]/60),...r.slice(2,5).map(x=>x?R(x):'—'),speed(r)].map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</table></div>'
 }
 function year(){
@@ -103,20 +118,29 @@ document.querySelectorAll('nav button').forEach((x,i)=>x.onclick=()=>show(i))
 $('prev').onclick=()=>{week--;render()};$('next').onclick=()=>{week++;render()};$('now').onclick=()=>{week=current();render()}
 $('feel').onchange=$('mode').onchange=render
 $('edit').onclick=()=>{
+ if(source==='示例'&&!Object.keys(params).length)return $('sync').click()
  const D=view()
  popup('<h2>功率参数</h2><p>按当前体重计算 3 W/kg 目标。调整只在当前页面生效。</p><form id="values">'+['ftp','trainer','weight'].map((k,i)=>'<label>'+['户外 FTP / W','室内 FTP / W','体重 / kg'][i]+'<input type="number" name="'+k+'" min="'+(i===2?30:50)+'" max="'+(i===2?250:600)+'" step="0.1" required value="'+D[k]+'"></label>').join('')+'<button class="primary">重新计算</button></form>')
  $('values').onsubmit=e=>{e.preventDefault();params=Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,+v]));render();modal.close()}
 }
-async function unlock(k){
- const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(k.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt'])
- const bytes=new Uint8Array(await (await fetch('vault.bin',{cache:'no-store'})).arrayBuffer())
- return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12))))
-}
 function apply(d,label){
- data=d;source=label;params={};render()
+ loading=false;data=d;source=label;params={};render()
+}
+function restore(d){
+ apply(d,d.updated?'云端同步':'私人快照')
+}
+$('trust').onclick=()=>{
+ if(trusted)return $('sync').click()
+ popup('<h2>记住此设备？</h2><p>此浏览器会保存私人快照的解密权限。以后直接打开站点就能看到个人骑行和健康数据。请仅在自己的设备上启用，其他能使用此浏览器的人也能查看。</p><button class="primary" id="confirmTrust">确认记住</button>')
+ $('confirmTrust').onclick=async()=>{
+  try{await remember(keys);trusted=true;const old=session();session(old?.direct?{direct:old.direct,at:old.at}:null);render();modal.close()}
+  catch{$('message').textContent='浏览器不允许保存，请使用普通浏览窗口。'}
+ }
 }
 $('sync').onclick=()=>{
- popup('<h2>数据中心</h2><p>'+source+' · '+(data.sync||'公开页面使用示例参数')+'。私人数据只在此页面内存中使用，刷新或关闭后清除。</p><h3>Intervals.icu 直连</h3><p>从 Intervals.icu 设置中复制个人 API Key。仅向该站请求最近 90 天骑行与健康数据，不保存密钥。每次同步将替换当前云端记录。</p><input id="key" type="password" placeholder="Intervals.icu API Key" autocomplete="off"><button class="primary" id="live">同步最新数据</button><hr><h3>加密快照</h3><input id="code" type="password" placeholder="输入私人解锁码" autocomplete="off"><button id="unlock" class="secondary">解锁快照</button><hr><h3>从设备补充</h3><p>选择 iGPSPORT 功率 FIT 或 Apple 健康日报 JSON。仅在本页合并，退出即清除。跨设备更新请先将记录同步至 Intervals.icu。</p><input type="file" id="files" multiple accept=".fit,.FIT,.json"><button id="clear" class="secondary">清除本页数据</button>')
+ popup('<h2>数据中心</h2><p>'+source+' · '+(data.sync||'未解锁')+'。'+(trusted?'此浏览器已记住，退出可移除授权。':'默认仅在当前标签页保留。')+'</p>'+
+ (keys?'<button class="primary" id="reload">刷新云端数据</button> '+(!trusted?'<button id="keep" class="secondary">记住此设备</button>':''):'<h3>私人训练台</h3><input id="code" type="password" placeholder="输入私人解锁码" autocomplete="off"><button id="unlock" class="primary">解锁我的数据</button>')+
+ '<p>云端计划每天 08:17、14:17、22:17 更新（北京时间），实际运行可能延迟。手机首次可用私人二维码进入。</p><button id="clear" class="secondary">退出并忘记此设备</button><hr><h3>Intervals.icu 直连</h3><p>只读最近 90 天，API Key 不保存。直连结果仅在此标签页保留。</p><input id="key" type="password" placeholder="Intervals.icu API Key" autocomplete="off"><button class="secondary" id="live">同步最新数据</button><hr><h3>从设备补充</h3><p>iGPSPORT 功率 FIT 或 Apple 健康日报 JSON 仅在本页合并，刷新后清除。跨设备更新请先同步至 Intervals.icu。</p><input type="file" id="files" multiple accept=".fit,.FIT,.json">')
  const msg=$('message')
  function bind(id,field,fn,label){
   const btn=$(id)
@@ -125,14 +149,28 @@ $('sync').onclick=()=>{
    if(!value){msg.textContent='请先输入'+$(field).placeholder;return}
    const ticket=++controller;btn.disabled=true;msg.textContent='正在读取…'
    try{
-    const d=await fn(value)
+    const entry=id==='unlock'?await derive(value):null
+    const d=entry?await load(entry):await fn(value)
     if(ticket!==controller||!msg.isConnected)return
-    apply(d,label);modal.close();show(1)
+    if(entry){keys=entry;session({code:value});restore(d)}
+    else{session({...session(),direct:d,at:Date.now()});apply(d,label)}
+    modal.close();show(1)
    }catch{msg.textContent='未能读取，请检查网络和输入内容。原有记录保留。'}
    finally{btn.disabled=false}
   }
  }
- bind('live','key',cloud,'实时同步');bind('unlock','code',unlock,'私人快照')
+ bind('live','key',cloud,'实时同步');if($('unlock'))bind('unlock','code',null,'私人快照')
+ if($('keep'))$('keep').onclick=()=>$('trust').click()
+ if($('reload'))$('reload').onclick=async()=>{
+  const ticket=++controller
+  msg.textContent='正在读取…'
+  try{
+   const d=await load(keys)
+   if(ticket!==controller||!msg.isConnected)return
+   const old=session();session(old?.code?{code:old.code}:null)
+   restore(d);modal.close()
+  }catch{msg.textContent='更新失败，原有记录保留。'}
+ }
  $('files').onchange=async e=>{
   const files=[...e.target.files]
   try{
@@ -143,7 +181,12 @@ $('sync').onclick=()=>{
    modal.close();show(1)
   }catch{msg.textContent='导入失败。请检查 FIT 会话或日报 JSON 格式。'}
  }
- $('clear').onclick=()=>{controller++;imports=[];apple=[];apply(demo,'示例');modal.close()}
+ $('clear').onclick=async()=>{
+  controller++
+  try{await forget()}catch{if(trusted){msg.textContent='无法移除授权，请清理此站点数据。';return}}
+  imports=[];apple=[];keys=null;trusted=false;apply(demo,'示例');modal.close()
+  if('BroadcastChannel' in window){const ch=new BroadcastChannel('sl8-apex-exit');ch.postMessage('exit');ch.close()}
+ }
 }
 const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
 let paused=matchMedia('(prefers-reduced-motion: reduce)').matches,raf
@@ -165,9 +208,31 @@ function motion(){
  if(!paused)raf=requestAnimationFrame(frame)
 }
 window.onresize=resize;$('fx').onclick=()=>{paused=!paused;motion()};motion();render()
-if(location.hash.startsWith('#k=')){
- const k=location.hash.slice(3)
- history.replaceState(null,'',location.pathname)
- const ticket=++controller
- try{const d=await unlock(k);if(ticket===controller)apply(d,'私人快照')}catch{$('sync').click();$('message').textContent='快照解锁失败，请检查私人链接或网络。'}
+if('BroadcastChannel' in window){
+ const ch=new BroadcastChannel('sl8-apex-exit')
+ ch.onmessage=()=>{session(null);location.reload()}
 }
+async function boot(){
+ const fragment=location.hash.startsWith('#k=')?location.hash.slice(3):''
+ if(fragment)history.replaceState(null,'',location.pathname)
+ const ticket=++controller
+ const old=session()
+ try{
+  const device=await saved()
+  const code=fragment||old?.code
+  const entry=code?await derive(code):device
+  const direct=!fragment&&old?.direct
+  const d=entry?await load(entry).catch(()=>null):null
+  if(ticket!==controller)return
+  if(entry&&!d&&!direct)throw Error()
+  keys=entry;trusted=!!device
+  if(d)session(trusted?null:{code})
+  if(direct&&(!d||old.at>(d.updated||0))){session(old);apply(direct,'直连快照')}
+  else if(d)restore(d)
+  else apply(demo,'示例')
+ }catch{
+  if(ticket!==controller)return
+  trusted=!!(await saved());apply(demo,'示例');$('sync').click();$('message').textContent='未能解锁，请检查私人入口或网络后刷新。'
+ }
+}
+boot()
