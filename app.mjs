@@ -5,12 +5,13 @@ let data=demo, source='示例',week=current(),sessions,tab=0,interval,controller
 let params={},imports=[],apple=[]
 const fmt=t=>iso(t).slice(5).replace('-','.'), pad=x=>String(x).padStart(2,'0')
 function popup(html){
+ modal.classList.remove('focus')
  clearInterval(interval)
  $('body').innerHTML=html+'<div id="message" role="status"></div>'
  modal.showModal(); modal.scrollTop=0
 }
 modal.querySelector('.close').onclick=()=>modal.close()
-modal.onclose=()=>{clearInterval(interval);$('body').replaceChildren()}
+modal.onclose=()=>{modal.classList.remove('focus');clearInterval(interval);$('body').replaceChildren()}
 const graph=d=>'<div class="graph">'+d.blocks.map((x,j)=>'<i style="--j:'+j+';flex:'+x.m+';height:'+Math.min(100,100*(x.lo+x.hi)/2/d.ftp)+'%"></i>').join('')+'</div>'
 function view(){
  const map=new Map(data.health.map(x=>[x[0],x]))
@@ -31,7 +32,7 @@ function render(){
  $('range').textContent=fmt(mon)+' — '+fmt(mon+6*day)
  $('prev').disabled=!week;$('next').disabled=week===51
  const total=days.reduce((a,d)=>a+d.total,0)
- $('status').innerHTML='<b>'+days.filter(d=>d.total).length+' 节课 · '+Math.floor(total/60)+' 小时 '+total%60+' 分</b>　'+notes
+ $('status').innerHTML='<b>'+days.filter(d=>d.total).length+' 节课 · '+(total>=60?Math.floor(total/60)+' 小时 ':'')+(total%60||!total?total%60+' 分':'')+'</b>　'+notes
  $('cards').innerHTML=days.map((d,i)=>{
   const peak=Math.max(0,...d.blocks.map(x=>x.hi))
   const done=D.rides.filter(r=>r[0].startsWith(d.date))
@@ -44,24 +45,34 @@ function render(){
 }
 function work(i){
  const d=sessions[i]
- popup('<div style="--c:'+colors[i]+'"><div class="tag">'+d.date+' / '+d.total+' MIN</div><h3>'+d.title+'</h3><p>'+d.desc+'</p>'+(d.total?graph(d)+'<div id="cue"></div>'+d.blocks.map((x,j)=>'<div id="b'+j+'" class="step flex"><span>'+x.name+'</span><b>'+x.lo+'–'+x.hi+' W</b><span>'+x.m+' 分</span></div>').join('')+'<div class="flex"><button id="run" class="primary">开始计时</button><button id="reset" class="secondary">重置</button></div><p>仅供室内或出发前使用。关闭窗口会停止计时。</p>':'')+'</div>')
+ popup('<div style="--c:'+colors[i]+'"><div class="tag">'+d.date+' / '+d.total+' MIN</div><h3>'+d.title+'</h3><p>'+d.desc+'</p>'+(d.total?graph(d)+'<div id="cue"></div>'+d.blocks.map((x,j)=>'<div id="b'+j+'" class="step flex"><span>'+x.name+'</span><b>'+x.lo+'–'+x.hi+' W</b><span>'+x.m+' 分</span></div>').join('')+'<div class="flex"><button id="run" class="primary">开始计时</button><button id="focus" class="secondary">沉浸模式</button><button id="reset" class="secondary">重置</button></div><p>仅供室内或出发前使用。关闭窗口会停止计时。</p>':'')+'</div>')
  if(!d.total)return
  let elapsed=0,run=0
  function tick(){
   let left=Math.floor((elapsed+(run?Date.now()-run:0))/1000),cue=''
+  const progress=Math.min(100,100*left/(d.total*60))
   d.blocks.forEach((x,j)=>{
    const here=left>=0&&left<x.m*60
    $('b'+j).classList.toggle('active',here)
    left-=x.m*60
-   if(here)cue='<div class="clock">'+pad(Math.floor(-left/60))+':'+pad(-left%60)+'</div>'+x.name+' · '+x.lo+'–'+x.hi+' W'
+   if(here){
+    const next=d.blocks[j+1]
+    cue='<div class="phase">'+x.name+'　/　'+(j+1)+' OF '+d.blocks.length+'</div><div class="clock">'+pad(Math.floor(-left/60))+':'+pad(-left%60)+'</div><div class="watts">'+x.lo+'–'+x.hi+' W</div><div class="meter"><i style="width:'+progress+'%"></i></div><small>'+(next?'下一段　'+next.name+' · '+next.m+' 分 · '+next.lo+'–'+next.hi+' W':'最后一段')+'</small>'
+   }
   })
   $('cue').innerHTML=cue||'训练完成'
   if(!cue){clearInterval(interval);$('run').disabled=true}
  }
+ $('focus').onclick=()=>{
+  const active=modal.classList.toggle('focus')
+  $('focus').textContent=active?'返回分段':'沉浸模式'
+  modal.scrollTop=0
+  tick()
+ }
  $('reset').onclick=()=>work(i)
  $('run').onclick=()=>{
   if(run){elapsed+=Date.now()-run;run=0;clearInterval(interval);$('run').textContent='继续'}
-  else{run=Date.now();$('run').textContent='暂停';tick();interval=setInterval(tick,500)}
+  else{run=Date.now();$('run').textContent='暂停';tick();interval=setInterval(tick,500);modal.scrollTop=0}
  }
 }
 function analysis(D){

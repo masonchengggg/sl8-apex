@@ -53,3 +53,12 @@ header .wrap{height:auto;flex-wrap:wrap;padding-top:12px;gap:5px}nav{order:3;wid
 h1{font-size:19vw;margin:4px 0 6px -2px}.sub{font-size:14px}.eyebrow{font-size:10px}.numbers{gap:15px;margin:19px 0 8px}.numbers>div+div{padding-left:15px}.numbers b{font-size:32px}.numbers small,.numbers span{font-size:11px}.numbers span{margin-left:-2px}#edit{font-size:11px}
 section{padding:21px 0}.title{gap:10px}h2{font-size:21px;gap:9px}#wk{font-size:21px}.dates{gap:7px}.dates b{font-size:13px}.settings{font-size:13px}.box{padding:13px}dialog{padding:20px}.chart{gap:3px}.chart small{font-size:10px}td,th{font-size:12px}footer{letter-spacing:0;flex-wrap:wrap}
 }
+.meter{height:5px;background:#ffffff25;margin:14px 0 6px}.meter i{height:100%;display:block;background:var(--c);box-shadow:0 0 15px var(--c)}
+.phase{font-size:14px;color:#ccc;margin-top:8px}.watts{font:800 30px Track}#cue{margin:12px 0}
+dialog.focus{width:100%;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;text-align:center;padding:0;background:#080808}
+.focus #body{background:linear-gradient(90deg,#000e,#0007,#000d),url(sprint.jpg) 70% center/cover;min-height:100%;display:grid;place-items:center;padding:36px 0}
+.focus #body>div:first-child{width:min(90%,860px)}.focus .step,.focus p,.focus h3,.focus .graph,.focus #message{display:none}
+.focus .clock{font-size:min(34vw,30vh);line-height:1;color:#fff;letter-spacing:-.03em}.focus .watts{color:var(--c);font-size:min(15vw,12vh)}.focus .phase{font-weight:bold;font-size:clamp(16px,2.1vw,25px)}
+.focus .meter{height:8px;margin:4vh 0 16px}.focus small{font-size:clamp(14px,1.8vw,22px);color:white}.focus .flex{margin-top:3vh;justify-content:center}.focus .primary,.focus .secondary{font-size:16px;padding:12px 4vw;margin:0}
+.focus .close{background:#0007;border-radius:50%;width:43px;z-index:2}
+@media(max-height:500px){.focus #body{padding:10px 0}.focus .tag{display:none}.focus .flex{margin:0}.focus .meter{margin:8px 0}.focus .clock{font-size:25vh}}
