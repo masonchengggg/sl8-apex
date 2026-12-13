@@ -42,7 +42,7 @@ async function read(url,key){
  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12))))
 }
 export async function load(keys){
- const [a,b]=await Promise.allSettled([read('vault.bin',keys.base),read(latest,keys.cloud)])
+ const [a,b]=await Promise.allSettled([read('vault.bin',keys.base),read(latest+'?minute='+Math.floor(Date.now()/60000),keys.cloud)])
  const base=a.value, fresh=b.value
  if(!base&&!fresh)throw Error()
  if(!fresh)return {...base,fallback:true}

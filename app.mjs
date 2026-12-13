@@ -1,4 +1,4 @@
-import {derive,load,saved,remember,forget,tab as session} from './access.mjs'
+import {derive,load,saved,remember,forget,tab as session} from './access.mjs?v=4'
 let keys=null,trusted=false,loading=true
 import {start,day,today,iso,current,dateOf,plan,cloud,recovery,dedup,sum} from './model.mjs'
 const $=id=>document.getElementById(id), modal=$('modal'), colors=['#68baff','#ff592d','#56dab0'], R=Math.round
