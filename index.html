@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://intervals.icu; style-src 'self' 'unsafe-inline'; object-src 'none';base-uri 'none';form-action 'none'">
+<title>VOOK ROAD / 破风计划</title>
+<link rel="icon" href="mark.svg"><link rel="preload" href="track.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<header><div class="wrap flex">
+<a class="brand" href="./"><img src="mark.svg" alt="">VOOK<span>ROAD</span></a>
+<nav><button class="on">训练计划</button><button>骑行分析</button><button>年度路线</button></nav>
+<div class="flex tools"><button id="fx" aria-label="开关动效">Ⅱ</button><button id="sync"><svg viewBox="0 0 24 24"><path d="M7 18H5a4 4 0 1 1 1-8 6.5 6.5 0 0 1 13-1 4.6 4.6 0 0 1 0 9h-2M12 22V12m-4 4 4-4 4 4"/></svg><span>连接数据</span></button></div>
+</div></header>
+<main>
+<div class="hero">
+<div class="photo"></div><canvas></canvas>
+<div class="wrap front">
+<div class="eyebrow"><i></i> ROAD CYCLING &nbsp; / &nbsp; 52 WEEKS</div>
+<h1>PROJECT <em>3.0</em></h1>
+<div class="sub">破风计划 <span>/</span> 目标 3.00 W/kg</div>
+<div class="numbers" id="numbers"></div>
+<button id="edit">调整参数 ↗</button>
+</div>
+<div class="stamp">VOOK PERFORMANCE &nbsp; / &nbsp; 01 — 52</div>
+</div>
+<div class="wrap">
+<section id="plan">
+<div class="line flex"><div class="flex title"><h2>每周训练</h2><strong id="wk"></strong></div><div class="flex dates"><button id="prev" aria-label="上一周">‹</button><b id="range"></b><button id="next" aria-label="下一周">›</button><button id="now">本周</button></div></div>
+<div class="flex settings"><div id="status"></div><div class="flex selects"><select id="mode" aria-label="周六模式"><option>周六 · 户外偏强</option><option>周六 · 自主耐力</option><option>周六 · 室内替代</option></select><select id="feel" aria-label="恢复状态"><option>恢复 · 自动</option><option>恢复 · 腿沉</option><option>恢复 · 休息</option></select></div></div>
+<div class="cards" id="cards"></div>
+<div class="footnote" id="note"></div>
+</section>
+<section hidden id="analysis"></section>
+<section hidden id="year"></section>
+<footer class="flex"><span>VOOK ROAD &nbsp; / &nbsp; TRAINING SYSTEM</span><a href="https://masonchengggg.github.io/vook-tire/ride/">SL8 LAB · 胎压与齿比 ↗</a></footer>
+</div>
+</main>
+<dialog id="modal"><button class="close" aria-label="关闭">×</button><div id="body"></div></dialog>
+</body></html>

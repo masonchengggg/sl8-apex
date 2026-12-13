@@ -1,0 +1,55 @@
+@font-face{font-family:Track;src:url(track.ttf);font-weight:800;font-display:swap}
+:root{color-scheme:dark;--hot:#ff5429;--gray:#a4a4ab;--line:#ffffff22;--ink:#0b0b0d;--panel:#171719}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:#faf9f7;font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+button,select,input{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;touch-action:manipulation}
+button:hover,a:hover{color:var(--hot)}button:disabled{opacity:.35}a{color:inherit;text-decoration:none}
+button,article{transition:.22s ease}button:active{scale:.96}svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.wrap{width:min(90%,1280px);margin:auto}.flex{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header{background:#09090b;border-bottom:1px solid var(--line);position:relative;z-index:2}
+header .wrap{height:72px}.brand{display:flex;align-items:center;font:800 30px/1 Track;letter-spacing:-.7px}.brand span{color:var(--hot);margin-left:5px}.brand img{width:41px;margin-right:6px}
+nav{display:flex;gap:42px;height:100%}nav button{font-size:14px;color:var(--gray);font-weight:600;position:relative}nav .on{color:white}nav .on:after{content:'';position:absolute;bottom:0;background:var(--hot);height:3px;inset:auto 10% 0}
+#sync,.primary{display:inline-flex;align-items:center;justify-content:center;gap:9px;font-weight:650;border-radius:6px;padding:10px 18px;font-size:14px;background:var(--hot);color:#100e0d}#sync:hover,.primary:hover{color:white;background:#e93910}#fx{width:34px;height:34px;font-size:16px;border:1px solid var(--line);border-radius:50%}
+.hero{isolation:isolate;position:relative;overflow:hidden;background:#080808;border-bottom:1px solid #ffffff15}
+.photo,.hero:after,canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.photo{background:url(sprint.jpg) 55% 40%/cover;animation:power 13s ease-in-out infinite alternate;z-index:-3}
+.hero:after{content:'';background:linear-gradient(90deg,#09090af7 0%,#08080ac9 21%,transparent 61%),linear-gradient(0deg,#0b0b0df2,transparent 29%);z-index:-2}
+.front{padding:clamp(38px,4vw,70px) 0 34px;animation:enter .7s both}
+.eyebrow,.stamp,footer,.tag,.mono{font:600 11px/1.5 "SFMono-Regular",Consolas,monospace;letter-spacing:1.7px}.eyebrow{display:flex;align-items:center;gap:12px}
+.eyebrow i,h2:before{display:inline-block;transform:skew(-22deg);background:repeating-linear-gradient(90deg,var(--hot) 0 5px,transparent 5px 8px);width:22px;height:13px}
+h1,h2,h3,p{margin:0}h1{font:800 clamp(82px,8.7vw,144px)/1 Track;letter-spacing:-.035em;margin:8px 0 12px -4px;white-space:nowrap}em{color:var(--hot);font-style:normal}.sub{font-size:18px;font-weight:650;letter-spacing:1px}.sub span{color:var(--hot);margin:0 10px}
+.numbers{display:flex;gap:26px;margin:36px 0 14px}.numbers>div+div{padding-left:26px;border-left:1px solid #ffffff35}.numbers b,.readout{font:800 40px/1 Track;margin-right:7px}.numbers small{display:block;color:#c5c6c8;margin-bottom:6px;font-size:13px}.numbers span{font:600 13px monospace;color:#ddd}
+#edit{color:#d8d8d9;font-size:12px}#edit:hover{color:white}.stamp{position:absolute;right:5%;bottom:28px;color:#ddd;font-size:10px}
+section{padding:32px 0;animation:enter .45s both}
+h2{display:flex;align-items:center;font-size:25px;gap:13px;letter-spacing:1px}h2:before{content:'';height:23px;width:6px}.title{gap:18px}#wk{font:800 24px Track;color:var(--hot)}
+.dates button,select,.secondary{padding:6px 12px;border:1px solid var(--line);border-radius:6px;font-size:13px;background:#19191c}.dates button:not(#now){font:22px/1 sans-serif;width:36px}.dates b{font:600 14px monospace}
+.settings{margin:18px 0 17px;color:#c2c2c6;font-size:14px}.selects{gap:8px}#status b{color:#fff}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+article,.box{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:22px}
+article{cursor:pointer;position:relative;overflow:hidden;animation:enter .55s both;animation-delay:calc(var(--n)*90ms);background:linear-gradient(155deg,color-mix(in srgb,var(--c) 7%,transparent),transparent 50%),var(--panel)}
+article:hover,article:focus-within{border-color:var(--c);transform:translateY(-4px)}
+article .tag{color:var(--c);letter-spacing:1px}article .day{font-size:14px;font-weight:600}small,.muted,.footnote,label{color:var(--gray);font-size:13px}
+h3{font-size:23px;line-height:1.3}.work{margin:23px 0 6px;align-items:baseline}.work b{font:800 34px Track}.work small{margin-left:5px}
+.graph{height:68px;display:flex;align-items:flex-end;gap:2px;background:repeating-linear-gradient(0deg,#ffffff12 0 1px,transparent 1px 33.333%);margin:18px 0 14px}
+.graph i{border-top:2px solid var(--c);background:linear-gradient(color-mix(in srgb,var(--c) 65%,transparent),color-mix(in srgb,var(--c) 10%,transparent));animation:rise .75s both;animation-delay:calc(var(--j)*60ms);transform-origin:bottom}
+.open{font-size:13px;width:100%;text-align:left;color:#ddd}.open span{color:var(--c);font-size:20px}
+.footnote{margin-top:22px}footer{padding:24px 0 38px;border-top:1px solid var(--line);color:#999;font-size:10px}
+dialog{background:#171719;border:1px solid #444;color:white;border-radius:18px;width:min(92%,520px);padding:30px;max-height:90dvh}
+dialog[open]{animation:enter .25s both}dialog::backdrop{background:#050505bf;backdrop-filter:blur(8px)}body:has(dialog[open]){overflow:hidden}.close{position:absolute;right:18px;top:14px;font-size:26px;color:#ccc}
+dialog p,section p{color:#b6b6bd;margin:14px 0;line-height:1.8;font-size:14px}dialog h3{margin:16px 0}dialog label{display:block;margin:14px 0 4px}input{display:block;padding:11px;width:100%;background:#09090a;border:1px solid #444;border-radius:7px;cursor:text}dialog button:not(.close){margin-top:13px}hr{border:none;border-top:1px solid var(--line);margin:20px 0}
+.step,td,th{padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}.step.active{color:var(--hot)}.clock{font:800 62px Track;color:var(--hot)}#message{font-size:14px;color:#ff9968;position:sticky;bottom:0;background:#171719}
+.box{margin:14px 0}.box b{margin-right:12px}.box h3{font-size:19px}.chart{display:flex;gap:10px}.chart>div{flex:1;text-align:center}.chart .graph{height:126px;margin:4px 0}.chart i{flex:1}table{width:100%;text-align:right;border-collapse:collapse}th{color:#aaa;font-weight:400}td:first-child,th:first-child{text-align:left}
+@keyframes enter{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
+@keyframes power{from{transform:scale(1)}to{transform:scale(1.055) translateX(-.6%)}}
+@keyframes rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.paused *{animation:none!important;transition:none!important}
+@media(max-width:850px){
+header .wrap{height:auto;flex-wrap:wrap;padding-top:12px;gap:5px}nav{order:3;width:100%;height:47px;justify-content:space-around;gap:0}.brand{font-size:25px}.brand img{width:34px}.tools{gap:8px}#sync{padding:8px 11px;font-size:13px}
+.cards{grid-template-columns:1fr}article{padding:18px}.work{margin-top:12px}.graph{height:55px;margin:12px 0 6px}
+.settings{align-items:flex-start;flex-direction:column;margin:12px 0}.stamp{display:none}.line{flex-wrap:wrap;gap:10px}
+.photo{background-position:66% 40%}h1{font-size:11.5vw}
+}
+@media(max-width:580px){
+.hero{height:405px}.front{padding:0;position:absolute;bottom:18px;left:5%}.photo{background-size:auto 78%;background-repeat:no-repeat;background-position:77% top}.hero:after{background:linear-gradient(0deg,#0b0b0d 22%,#08080895 47%,transparent 75%),linear-gradient(90deg,#0008,transparent 70%)}
+h1{font-size:19vw;margin:4px 0 6px -2px}.sub{font-size:14px}.eyebrow{font-size:10px}.numbers{gap:15px;margin:19px 0 8px}.numbers>div+div{padding-left:15px}.numbers b{font-size:32px}.numbers small,.numbers span{font-size:11px}.numbers span{margin-left:-2px}#edit{font-size:11px}
+section{padding:21px 0}.title{gap:10px}h2{font-size:21px;gap:9px}#wk{font-size:21px}.dates{gap:7px}.dates b{font-size:13px}.settings{font-size:13px}.box{padding:13px}dialog{padding:20px}.chart{gap:3px}.chart small{font-size:10px}td,th{font-size:12px}footer{letter-spacing:0;flex-wrap:wrap}
+}
